@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Concrete Volume Calculator - Partial Fill Cylinder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-group label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .input-group input {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-calculate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-calculate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-clear {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .btn-clear:hover {
+            background: #e0e0e0;
+        }
+
+        .results-section {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results-section.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .result-card {
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .result-card.highlight {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-left-color: #764ba2;
+        }
+
+        .result-card h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .result-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .result-card.highlight .result-value {
+            color: #764ba2;
+        }
+
+        .result-unit {
+            font-size: 14px;
+            color: #888;
+            margin-left: 5px;
+        }
+
+        .formula-info {
+            background: #fff9e6;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .formula-info strong {
+            color: #333;
+        }
+
+        .error {
+            background: #ffe6e6;
+            color: #d32f2f;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        @media print {
+            body { background: white; }
+            .button-group { display: none; }
+            .container { box-shadow: none; }
+        }
+
+        @media (max-width: 600px) {
+            .header h1 { font-size: 22px; }
+            .input-grid { grid-template-columns: 1fr; }
+            .results-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏗️ Concrete Volume Calculator</h1>
+            <p>Partial-Fill Cylindrical Tube with Canal Deduction</p>
+        </div>
+
+        <div class="content">
+            <div class="input-section">
+                <h2 class="section-title">📐 Input Parameters</h2>
+                
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="radius">Radius (r) in meters</label>
+                        <input type="number" id="radius" step="0.001" value="5.650" placeholder="5.650">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="fillHeight">Fill Height (h) in meters</label>
+                        <input type="number" id="fillHeight" step="0.001" value="2.850" placeholder="2.850">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="length">Casting Length (L) in meters</label>
+                        <input type="number" id="length" step="0.001" value="8.000" placeholder="8.000">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="canalWidth">Canal Width in meters</label>
+                        <input type="number" id="canalWidth" step="0.001" value="0.500" placeholder="0.500">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="canalDepth">Canal Depth in meters</label>
+                        <input type="number" id="canalDepth" step="0.001" value="1.000" placeholder="1.000">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="wastage">Wastage Percentage (%)</label>
+                        <input type="number" id="wastage" step="0.1" value="5" placeholder="5">
+                    </div>
+                </div>
+            </div>
+
+            <div class="error" id="errorMessage"></div>
+
+            <div class="button-group">
+                <button class="btn btn-calculate" onclick="calculate()">🧮 Calculate Volume</button>
+                <button class="btn btn-clear" onclick="clearAll()">🗑️ Clear All</button>
+                <button class="btn btn-clear" onclick="window.print()">🖨️ Print Results</button>
+            </div>
+
+            <div class="results-section" id="resultsSection">
+                <h2 class="section-title">📊 Calculation Results</h2>
+                
+                <div class="results-grid">
+                    <div class="result-card">
+                        <h3>Perpendicular Distance (d)</h3>
+                        <div class="result-value" id="perpendicular">0.000<span class="result-unit">m</span></div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Central Angle (θ)</h3>
+                        <div class="result-value" id="angleRad">0.0000<span class="result-unit">rad</span></div>
+                        <div style="font-size: 14px; color: #888; margin-top: 5px;" id="angleDeg">0.00°</div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Arc Length</h3>
+                        <div class="result-value" id="arcLength">0.000<span class="result-unit">m</span></div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Chord Length</h3>
+                        <div class="result-value" id="chordLength">0.000<span class="result-unit">m</span></div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Segment Area</h3>
+                        <div class="result-value" id="segmentArea">0.0000<span class="result-unit">m²</span></div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Canal Area</h3>
+                        <div class="result-value" id="canalArea">0.00<span class="result-unit">m²</span></div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Net Cross-Sectional Area</h3>
+                        <div class="result-value" id="netArea">0.0000<span class="result-unit">m²</span></div>
+                    </div>
+
+                    <div class="result-card highlight">
+                        <h3>Base Volume (Segment)</h3>
+                        <div class="result-value" id="baseVolume">0.000<span class="result-unit">m³</span></div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Canal Volume (Deduction)</h3>
+                        <div class="result-value" id="canalVolume">0.000<span class="result-unit">m³</span></div>
+                    </div>
+
+                    <div class="result-card highlight">
+                        <h3>✅ Net Concrete Volume</h3>
+                        <div class="result-value" id="netVolume">0.000<span class="result-unit">m³</span></div>
+                    </div>
+
+                    <div class="result-card">
+                        <h3>Wastage (<span id="wastagePercent">5</span>%)</h3>
+                        <div class="result-value" id="wastageVolume">0.000<span class="result-unit">m³</span></div>
+                    </div>
+
+                    <div class="result-card highlight" style="border-left-color: #4caf50; background: linear-gradient(135deg, #4caf5015 0%, #45a04915 100%);">
+                        <h3>🚀 Recommended Order Quantity</h3>
+                        <div class="result-value" id="orderQuantity" style="color: #4caf50;">0.000<span class="result-unit">m³</span></div>
+                    </div>
+                </div>
+
+                <div class="formula-info">
+                    <strong>📐 Formulas Used:</strong><br>
+                    • Segment Area = r² × cos⁻¹((r-h)/r) - (r-h) × √(2rh - h²)<br>
+                    • Arc Length = r × θ (where θ = 2 × cos⁻¹((r-h)/r))<br>
+                    • Volume = Area × Length<br>
+                    • Order Quantity = Net Volume + Wastage
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calculate() {
+            // Get input values
+            const r = parseFloat(document.getElementById('radius').value);
+            const h = parseFloat(document.getElementById('fillHeight').value);
+            const L = parseFloat(document.getElementById('length').value);
+            const w = parseFloat(document.getElementById('canalWidth').value);
+            const d = parseFloat(document.getElementById('canalDepth').value);
+            const wastage = parseFloat(document.getElementById('wastage').value);
+
+            // Validation
+            const errorDiv = document.getElementById('errorMessage');
+            
+            if (isNaN(r) || isNaN(h) || isNaN(L) || isNaN(w) || isNaN(d)) {
+                showError('Please enter valid numbers in all fields');
+                return;
+            }
+
+            if (r <= 0 || h <= 0 || L <= 0) {
+                showError('Radius, fill height, and length must be positive values');
+                return;
+            }
+
+            if (h > 2 * r) {
+                showError('Fill height cannot exceed the diameter (2 × radius = ' + (2*r).toFixed(3) + ' m)');
+                return;
+            }
+
+            if (w <= 0 || d <= 0) {
+                showError('Canal width and depth must be positive values');
+                return;
+            }
+
+            hideError();
+
+            // Calculations
+            const perpendicular = r - h;
+            const ratio = perpendicular / r;
+            const halfAngle = Math.acos(ratio); // in radians
+            const fullAngle = 2 * halfAngle;
+
+            // Arc Length
+            const arcLength = r * fullAngle;
+
+            // Chord Length
+            const chordLength = 2 * Math.sqrt(r * r - perpendicular * perpendicular);
+
+            // Segment Area
+            const segmentArea = r * r * halfAngle - perpendicular * Math.sqrt(2 * r * h - h * h);
+
+            // Canal Area
+            const canalArea = w * d;
+
+            // Net Area
+            const netArea = segmentArea - canalArea;
+
+            // Volumes
+            const baseVolume = segmentArea * L;
+            const canalVolume = canalArea * L;
+            const netVolume = netArea * L;
+            const wastageVolume = netVolume * (wastage / 100);
+            const orderQuantity = netVolume + wastageVolume;
+
+            // Display results
+            document.getElementById('perpendicular').innerHTML = perpendicular.toFixed(3) + '<span class="result-unit">m</span>';
+            document.getElementById('angleRad').innerHTML = fullAngle.toFixed(4) + '<span class="result-unit">rad</span>';
+            document.getElementById('angleDeg').textContent = (fullAngle * 180 / Math.PI).toFixed(2) + '°';
+            document.getElementById('arcLength').innerHTML = arcLength.toFixed(3) + '<span class="result-unit">m</span>';
+            document.getElementById('chordLength').innerHTML = chordLength.toFixed(3) + '<span class="result-unit">m</span>';
+            document.getElementById('segmentArea').innerHTML = segmentArea.toFixed(4) + '<span class="result-unit">m²</span>';
+            document.getElementById('canalArea').innerHTML = canalArea.toFixed(2) + '<span class="result-unit">m²</span>';
+            document.getElementById('netArea').innerHTML = netArea.toFixed(4) + '<span class="result-unit">m²</span>';
+            document.getElementById('baseVolume').innerHTML = baseVolume.toFixed(3) + '<span class="result-unit">m³</span>';
+            document.getElementById('canalVolume').innerHTML = canalVolume.toFixed(3) + '<span class="result-unit">m³</span>';
+            document.getElementById('netVolume').innerHTML = netVolume.toFixed(3) + '<span class="result-unit">m³</span>';
+            document.getElementById('wastagePercent').textContent = wastage;
+            document.getElementById('wastageVolume').innerHTML = wastageVolume.toFixed(3) + '<span class="result-unit">m³</span>';
+            document.getElementById('orderQuantity').innerHTML = orderQuantity.toFixed(3) + '<span class="result-unit">m³</span>';
+
+            // Show results section
+            document.getElementById('resultsSection').classList.add('show');
+
+            // Smooth scroll to results
+            document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function clearAll() {
+            document.getElementById('radius').value = '';
+            document.getElementById('fillHeight').value = '';
+            document.getElementById('length').value = '';
+            document.getElementById('canalWidth').value = '';
+            document.getElementById('canalDepth').value = '';
+            document.getElementById('wastage').value = '5';
+            document.getElementById('resultsSection').classList.remove('show');
+            hideError();
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = '⚠️ ' + message;
+            errorDiv.classList.add('show');
+        }
+
+        function hideError() {
+            document.getElementById('errorMessage').classList.remove('show');
+        }
+
+        // Allow Enter key to calculate
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                calculate();
+            }
+        });
+    </script>
+</body>
+</html>
